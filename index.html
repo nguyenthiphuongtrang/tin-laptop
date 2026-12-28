@@ -152,8 +152,8 @@ $('stop').onclick=()=>ctl?.abort();
 
 const boot=(d={})=>{if(TABS[d.tab])tab=d.tab;if(d.q)$('q').value=d.q;if(d.n)$('days').value=d.n;draw();
  const late=setTimeout(()=>{if(state=='load'){state='err';draw()}},10000);
- fetch('news.json?t='+Date.now()).then(r=>r.json()).then(d=>{if(state=='ok')return;main=rows=d.items;if(!meta.last)meta={last:d.last,event:d.event};state='ok';draw()}).catch(()=>{});
- (async()=>{db=await window.claude?.use('db');if(!db){clearTimeout(late);if(!rows.length)state='err';return draw()}
+ const snap=fetch('news.json?t='+Date.now()).then(r=>r.json()).then(d=>{if(state=='ok')return;main=rows=d.items;if(!meta.last)meta={last:d.last,event:d.event};state='ok';draw()}).catch(()=>{});
+ (async()=>{db=await window.claude?.use('db');if(!db){await snap;clearTimeout(late);if(!rows.length)state='err';return draw()}
   const fail=()=>{clearTimeout(late);db=null;if(!rows.length)state='err';draw()};
   const row=x=>({...x.data(),id:x.id}),join=()=>{rows=[...new Map([...main.filter(x=>x.cat!='tips'||!tips.length),...tips].map(x=>[x.id,x])).values()];draw()};
   db.collection('news').orderBy('date','desc').limit(400).onSnapshot(s=>{clearTimeout(late);main=s.docs.map(row);state='ok';join()},fail);
